@@ -30,6 +30,8 @@ const MAX_TOKEN = 40;
 const isBlank = (line: string): boolean =>
   !/[A-Za-z0-9]/.test(line) && normalizeBase(line).value.replace(/[-./_]/g, '') === '';
 const looksLikeId = (token: string): boolean => {
+  // Cheap first: more than MAX_TOKEN plain letters/digits can never be one identifier.
+  if (token.replace(/[^A-Za-z0-9]/g, '').length > MAX_TOKEN) return false;
   const v = normalizeBase(token).value;
   return v.length <= MAX_TOKEN && looksLikeIdentifier(v);
 };
