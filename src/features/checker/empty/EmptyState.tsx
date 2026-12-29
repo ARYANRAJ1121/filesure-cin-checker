@@ -15,7 +15,7 @@ const CIN_PARTS: readonly { name: SegmentName; text: string; title: string; mean
  */
 export function EmptyState() {
   return (
-    <section aria-labelledby="how-to-read" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-7">
+    <section aria-labelledby="how-to-read" className="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-slate-200 sm:p-7">
       <h2 id="how-to-read" className="text-base font-semibold text-slate-900">
         What a CIN tells you
       </h2>
@@ -32,7 +32,7 @@ export function EmptyState() {
               {p.text}
             </span>
             <span className="text-xs font-semibold text-slate-800">{p.title}</span>
-            <span className="text-xs leading-snug text-slate-500">{p.meaning}</span>
+            <span className="text-xs leading-snug text-slate-600">{p.meaning}</span>
           </li>
         ))}
       </ol>

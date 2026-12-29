@@ -131,7 +131,7 @@ const FORMATTERS: Formatters = {
   }),
 
   LEGACY_ROC_CODE: ({ found, state, replacedBy }) => ({
-    title: `“${found}” is the older code for ${state}. Newer CINs use ${list(replacedBy)}. Both are genuine.`,
+    title: `“${found}” is the older code for ${state}. Newer CINs use ${list(replacedBy)}. Both are valid codes.`,
     fix: null,
   }),
 

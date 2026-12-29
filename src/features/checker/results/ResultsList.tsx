@@ -17,7 +17,7 @@ export function ResultsList({ results, total, onShowMore }: Props) {
   const remaining = total - results.length;
   return (
     <>
-      <ol className="space-y-3" aria-label="Results">
+      <ol className="space-y-2" aria-label="Results">
         {results.map((r) => (
           <ResultCard key={r.id} result={r} />
         ))}
@@ -25,7 +25,7 @@ export function ResultsList({ results, total, onShowMore }: Props) {
       {remaining > 0 && (
         <div className="mt-4 flex flex-col items-center gap-2">
           <Button onClick={onShowMore}>Show {Math.min(PAGE_SIZE, remaining).toLocaleString('en-IN')} more</Button>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Showing {results.length.toLocaleString('en-IN')} of {total.toLocaleString('en-IN')}. The CSV includes all of them.
           </p>
         </div>

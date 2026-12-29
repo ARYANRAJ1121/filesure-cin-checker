@@ -22,7 +22,7 @@ export function IssueList({ issues }: { readonly issues: readonly Issue[] }) {
             <span>
               <span className="sr-only">{SR_PREFIX[severity]}</span>
               <span className={severity === 'info' ? '' : 'font-medium'}>{title}</span>
-              {fix && <span className="text-slate-600"> {fix}</span>}
+              {fix && <span className="text-slate-700"> {fix}</span>}
             </span>
           </li>
         );

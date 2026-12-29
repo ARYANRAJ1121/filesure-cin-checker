@@ -7,18 +7,17 @@ export function App() {
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
-          <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white" aria-hidden="true">
-            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 10.5l3 3 7-7" />
-            </svg>
+          <span className="rounded-md bg-brand-600 px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider text-white" aria-hidden="true">
+            CIN
           </span>
-          <span className="text-base font-semibold tracking-tight text-slate-900">CIN Checker</span>
+          <span className="text-base font-semibold text-slate-900">CIN &amp; LLPIN Checker</span>
+          <span className="hidden text-sm text-slate-600 sm:inline">· format check for Indian company numbers</span>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
         <div className="mb-6 max-w-3xl sm:mb-8">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance text-slate-900 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-balance text-slate-900 sm:text-display">
             Check CINs and LLPINs in bulk
           </h1>
           <p className="mt-2 text-base text-pretty text-slate-600">
@@ -30,8 +29,11 @@ export function App() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl space-y-1 px-4 py-5 text-xs leading-relaxed text-slate-500 sm:px-6">
-          <p>{SCOPE_NOTE} To confirm a company’s status, look it up in MCA records.</p>
+        <div className="mx-auto max-w-7xl space-y-1 px-4 py-6 text-sm text-slate-600 sm:px-6">
+          <p>
+            <span className="font-semibold text-slate-800">About this check: </span>
+            {SCOPE_NOTE} To confirm a company’s status, look it up in MCA records.
+          </p>
           <p>
             State and company-type codes last reviewed {ROC_CODES_REVIEWED}. Codes we don’t recognise are flagged for checking,
             not rejected.

@@ -27,7 +27,7 @@ export const SEGMENT_SHORT: { readonly [K in SegmentName]: string } = {
 
 export const STATUS_LABEL: { readonly [K in ResultStatus]: string } = {
   valid: 'Valid format',
-  warning: 'Valid format, check',
+  warning: 'Needs review',
   invalid: 'Not valid',
 };
 

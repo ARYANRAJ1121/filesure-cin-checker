@@ -5,13 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CIN & LLPIN Checker: decode Indian company numbers in bulk</title>
     <meta name="description" content="Paste a list of CINs and LLPINs to see, for each one, whether the format is valid, what is wrong, and what it says: company or LLP, listed or unlisted, state, year and company type. Runs entirely in your browser." />
-    <meta name="theme-color" content="#7c3aed" />
+    <meta name="theme-color" content="#22306a" />
     <meta property="og:title" content="CIN & LLPIN Checker" />
     <meta property="og:description" content="Check and decode Indian CINs and LLPINs in bulk. Nothing leaves your browser." />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #0f172a">
+        This checker runs in your browser and needs JavaScript. Please turn JavaScript on and reload the page.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

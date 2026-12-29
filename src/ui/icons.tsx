@@ -17,6 +17,12 @@ const base = (props: IconProps) => ({
   ...props,
 });
 
+export const ChevronIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M7.5 5l5 5-5 5" />
+  </svg>
+);
+
 export const CheckIcon = (p: IconProps) => (
   <svg {...base(p)}>
     <circle cx="10" cy="10" r="8" />

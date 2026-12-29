@@ -61,9 +61,28 @@ describe('Checker page', () => {
   it('says what an LLPIN does not contain', async () => {
     render(<App />);
     await paste('aab1234');
-    await screen.findByText('LLP (LLPIN)');
-    expect(screen.getAllByText('Not in an LLPIN').length).toBeGreaterThan(0);
+    await screen.findByRole('button', { name: /^Line 1:/ });
+    expect(screen.getByText(/LLP \(LLPIN\)/)).toBeInTheDocument();
+    expect(screen.getByText(/state, year and type aren’t part of an LLPIN/)).toBeInTheDocument();
+    expect(screen.getByText('Not encoded')).toBeInTheDocument(); // in Details
     expect(screen.getByText(/added the hyphen/)).toBeInTheDocument();
+  });
+
+  it('gives a one-line plain-English summary and keeps the breakdown behind Details', async () => {
+    render(<App />);
+    await paste('L17110MH1973PLC019786');
+    expect(await screen.findByText('Listed company · Maharashtra · incorporated 1973 · Public limited company')).toBeInTheDocument();
+    const details = screen.getByText('Details').closest('details');
+    expect(details).not.toHaveAttribute('open');
+  });
+
+  it('clicking “Line N” on a result selects that line in the input, to fix it in place', async () => {
+    render(<App />);
+    const user = await paste('L17110MH1973PLC019786\nL1711OMH1973PLC019786');
+    await user.click(await screen.findByRole('button', { name: /^Line 2:/ }));
+    const box = textbox() as HTMLTextAreaElement;
+    expect(document.activeElement).toBe(box);
+    expect(box.value.slice(box.selectionStart, box.selectionEnd)).toBe('L1711OMH1973PLC019786');
   });
 
   it('filters by status', async () => {
@@ -159,5 +178,20 @@ describe('CSV / TSV export', () => {
   it('uses tabs for clipboard output so it pastes into spreadsheet columns', () => {
     const tsv = toDelimited(checkBatch('L17110MH1973PLC019786', OPTS).results, '\t');
     expect(tsv.split('\r\n')[1]?.split('\t')[1]).toBe('L17110MH1973PLC019786');
+  });
+});
+
+describe('lineRange (jump from a result to its line)', () => {
+  it('finds lines across LF, CRLF and CR endings', async () => {
+    const { lineRange } = await import('./input/selectLine');
+    const text = 'AAA\r\nBBB\nCCC\rDDD';
+    expect(['AAA', 'BBB', 'CCC', 'DDD'].map((_, i) => lineRange(text, i + 1)).map((r) => r && text.slice(r[0], r[1]))).toEqual([
+      'AAA',
+      'BBB',
+      'CCC',
+      'DDD',
+    ]);
+    expect(lineRange(text, 5)).toBeNull();
+    expect(lineRange(text, 0)).toBeNull();
   });
 });

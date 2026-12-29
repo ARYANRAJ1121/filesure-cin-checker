@@ -1,28 +1,48 @@
 @import "tailwindcss";
 
+/*
+ * Design system (docs/DESIGN_REVIEW.md L1, L2)
+ *
+ * Type scale, four steps only:  12 (meta, captions) · 14 (body) · 16 (identifiers, lead) · 28 (page title)
+ * Spacing: Tailwind's 4 px grid, using only 1 · 2 · 3 · 4 · 6 · 8 · 10 (4–40 px).
+ * Colour: one deep-ink brand colour for actions; green / amber / red are reserved for STATUS.
+ * Text never goes below slate-600 on white (≥ 4.5:1), except disabled controls.
+ */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* The font every device actually has, instead of naming one that is never loaded. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
 
-  --color-brand-50: #f5f3ff;
-  --color-brand-100: #ede9fe;
-  --color-brand-200: #ddd6fe;
-  --color-brand-500: #8b5cf6;
-  --color-brand-600: #7c3aed;
-  --color-brand-700: #6d28d9;
-  --color-brand-900: #3b0764;
+  --text-display: 1.75rem;
+  --text-display--line-height: 2.25rem;
+
+  --color-brand-50: #f2f4fa;
+  --color-brand-100: #e3e7f3;
+  --color-brand-200: #c6cee6;
+  --color-brand-600: #22306a;
+  --color-brand-700: #18234f;
+  --color-focus: #2563eb;
+}
+
+/* Small uppercase caption used for field and part labels. */
+@utility caption {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-slate-600);
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    text-rendering: optimizeLegibility;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-slate-50 text-sm text-slate-900 antialiased;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-600;
+    @apply outline-2 outline-offset-2 outline-focus;
   }
 }
 

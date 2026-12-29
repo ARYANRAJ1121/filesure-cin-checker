@@ -6,11 +6,7 @@ function Chars({ chars }: { readonly chars: readonly SegmentChar[] }) {
     <>
       {chars.map((c, i) =>
         c.bad ? (
-          <mark
-            key={c.position}
-            className="rounded-sm bg-rose-600 px-px text-white"
-            title={`Character ${c.position}`}
-          >
+          <mark key={c.position} className="rounded-sm bg-rose-700 px-px text-white" title={`Character ${c.position}`}>
             {c.char}
           </mark>
         ) : (
@@ -21,29 +17,44 @@ function Chars({ chars }: { readonly chars: readonly SegmentChar[] }) {
   );
 }
 
-/** The identifier split into its coloured parts, each labelled, with problem characters marked. */
-export function SegmentStrip({ segments }: { readonly segments: readonly SegmentView[] }) {
+/**
+ * The number as one line of monospace text. A CIN keeps a thin gap between its parts, so its
+ * structure is visible without colour; wrong characters are marked.
+ */
+export function Identifier({
+  segments,
+  chars,
+}: {
+  readonly segments: readonly SegmentView[] | null;
+  readonly chars: readonly SegmentChar[];
+}) {
   return (
-    <div className="flex flex-wrap items-end gap-1" role="group" aria-label="Parts of the identifier">
-      {segments.map((s) => (
-        <div key={s.name} className="flex flex-col items-center gap-1">
-          <span
-            className={`rounded-md px-1.5 py-0.5 font-mono text-[15px] font-semibold tracking-wider ring-1 ring-inset sm:text-base ${SEGMENT_TONE[s.name]} ${s.flag ? FLAG_RING[s.flag] : ''}`}
-          >
-            <Chars chars={s.chars} />
-          </span>
-          <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">{s.label}</span>
-        </div>
-      ))}
-    </div>
+    <span className="min-w-0 font-mono text-base font-semibold tracking-wide break-all text-slate-900">
+      {segments
+        ? segments.map((s, i) => (
+            <span key={s.name} className={i > 0 ? 'ml-1' : ''}>
+              <Chars chars={s.chars} />
+            </span>
+          ))
+        : <Chars chars={chars} />}
+    </span>
   );
 }
 
-/** Fallback when the identifier can't be split into parts (wrong length or unknown). */
-export function PlainIdentifier({ chars }: { readonly chars: readonly SegmentChar[] }) {
+/** The parts, each labelled; a part with a problem is outlined in its severity colour. */
+export function SegmentStrip({ segments }: { readonly segments: readonly SegmentView[] }) {
   return (
-    <span className="break-all font-mono text-[15px] font-semibold tracking-wider text-slate-800 sm:text-base">
-      <Chars chars={chars} />
-    </span>
+    <div className="flex flex-wrap items-start gap-2" role="group" aria-label="Parts of the identifier">
+      {segments.map((s) => (
+        <div key={s.name} className="flex min-w-12 flex-col items-center gap-1">
+          <span
+            className={`rounded-md px-2 py-0.5 font-mono text-base font-semibold tracking-wide ring-1 ring-inset ${SEGMENT_TONE[s.name]} ${s.flag ? FLAG_RING[s.flag] : ''}`}
+          >
+            <Chars chars={s.chars} />
+          </span>
+          <span className="caption">{s.label}</span>
+        </div>
+      ))}
+    </div>
   );
 }

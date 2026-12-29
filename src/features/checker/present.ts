@@ -74,10 +74,32 @@ function cinFields(r: CinResult): Field[] {
 const LLPIN_FIELDS: readonly Field[] = [
   field('Entity', 'LLP', 'Limited liability partnership'),
   field('Listing', 'Not listed', 'LLPs have no shares to list', 'absent'),
-  field('State', 'Not in an LLPIN', 'An LLPIN is only a serial number', 'absent'),
-  field('Incorporated', 'Not in an LLPIN', null, 'absent'),
+  field('State and year', 'Not encoded', 'An LLPIN is a serial number only', 'absent'),
   field('Type', 'LLP', 'Not a company'),
 ];
+
+/**
+ * One plain-English line with the answers the user came for: listed or not, state, year, type.
+ * Only for numbers whose format is valid (fully or "needs review"): for an invalid number the
+ * decoded parts can't be trusted, so they stay inside Details.
+ */
+export function summaryFor(r: CheckResult): string | null {
+  if (r.status === 'invalid') return null;
+  if (r.kind === 'LLPIN') return 'LLP · not listed · state, year and type aren’t part of an LLPIN';
+  if (r.kind !== 'CIN' || !r.segments) return null;
+  const d = r.decoded;
+  const listing = d.listing.status === 'decoded' ? (d.listing.value === 'listed' ? 'Listed company' : 'Unlisted company') : 'Company';
+  const state =
+    d.roc.status === 'decoded' ? d.roc.value.state : d.roc.status === 'unrecognised' ? `state code ${d.roc.raw} not recognised` : null;
+  const year = d.year.status === 'decoded' ? `incorporated ${String(d.year.value)}` : null;
+  const type =
+    d.companyType.status === 'decoded'
+      ? d.companyType.value.label
+      : d.companyType.status === 'unrecognised'
+        ? `type code ${d.companyType.raw} not recognised`
+        : null;
+  return [listing, state, year, type].filter((p): p is string => p !== null).join(' · ');
+}
 
 export function fieldsFor(r: CheckResult): readonly Field[] {
   // A CIN of the wrong length can't be split into parts, so there is nothing to show.
