@@ -11,6 +11,10 @@ const issues: Issue[] = [
   ...ALL_RESEARCH_CASES.flatMap((c) => checkIdentifier(c.input, OPTS).issues),
   checkIdentifier('AAA-0000', OPTS).issues,
   checkIdentifier('x'.repeat(200), OPTS).issues,
+  checkIdentifier('', OPTS).issues,
+  checkIdentifier('AAB--1234', OPTS).issues,
+  checkIdentifier('L\u0967\u096D\u0967\u0967\u0966MH1973PLC019786', OPTS).issues, // Devanagari digits
+  checkIdentifier('L17110MH1973PLC0197\u000186', OPTS).issues, // control character
   { code: 'DUPLICATE', firstLine: 3 } as const,
 ].flat();
 
@@ -35,6 +39,19 @@ describe('formatIssue', () => {
       title: 'Character 6 is “O”, but the industry code needs a digit here.',
       fix: 'Did you mean “0”?',
     });
+  });
+
+  it('names native-script digits and gives the ASCII digit', () => {
+    const i = checkIdentifier('L\u096717110MH1973PLC01978', OPTS).issues.find((x) => x.code === 'ILLEGAL_CHARACTER');
+    expect(i && formatIssue(i)).toEqual({
+      title: 'Character 2 is “१”, a Devanagari digit. Only the digits 0–9 are allowed.',
+      fix: 'Type it as “1”.',
+    });
+  });
+
+  it('shows invisible control characters as U+ codes, not as nothing', () => {
+    const i = checkIdentifier('L17110MH1973PLC0197\u000186', OPTS).issues.find((x) => x.code === 'ILLEGAL_CHARACTER');
+    expect(i && formatIssue(i).title).toBe('Character 20 is “U+0001”. Only letters and digits are allowed.');
   });
 
   it('says which segment is short', () => {

@@ -1,5 +1,5 @@
-import { DIGIT_TO_LETTER, LETTER_TO_DIGIT } from '../data/confusables';
-import { homoglyphOf, isDigit, isLetter, matchesClass } from '../input/characters';
+import { DIGIT_TO_LETTERS, LETTER_TO_DIGIT } from '../data/confusables';
+import { homoglyphOf, isDigit, isLetter, matchesClass, nativeDigitOf } from '../input/characters';
 import type { Issue, SegmentName, SegmentSpec } from '../types';
 import { segmentAt } from './segments';
 
@@ -35,14 +35,23 @@ function checkOne<N extends SegmentName>(
   if (glyph) {
     return { code: 'HOMOGLYPH', position, found, looksLike: glyph.latin, script: glyph.script };
   }
-  if (!isLetter(found) && !isDigit(found)) {
-    return { code: 'ILLEGAL_CHARACTER', position, found };
-  }
   const spec = segmentAt(specs, position);
+  if (!isLetter(found) && !isDigit(found)) {
+    const native = nativeDigitOf(found);
+    const digitWanted = native !== undefined && (!spec || spec.charClass === 'digit');
+    return {
+      code: 'ILLEGAL_CHARACTER',
+      position,
+      found,
+      suggestion: digitWanted ? native.digit : null,
+      script: native?.script ?? null,
+    };
+  }
   if (!spec || matchesClass(found, spec.charClass)) return null;
 
+  // First guess only. checkCin refines letter suggestions against known codes (P1C → PLC).
   const suggestion =
-    spec.charClass === 'digit' ? (LETTER_TO_DIGIT.get(found) ?? null) : (DIGIT_TO_LETTER.get(found) ?? null);
+    spec.charClass === 'digit' ? (LETTER_TO_DIGIT.get(found) ?? null) : (DIGIT_TO_LETTERS.get(found)?.[0] ?? null);
   return {
     code: 'CHAR_CLASS',
     position,

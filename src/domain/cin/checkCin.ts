@@ -1,4 +1,7 @@
+import { COMPANY_TYPES } from '../data/companyTypes';
+import { DIGIT_TO_LETTERS } from '../data/confusables';
 import { CIN_LENGTH } from '../data/constants';
+import { ROC_CODES } from '../data/rocCodes';
 import {
   decodeCompanyType,
   decodeIndustry,
@@ -58,7 +61,7 @@ export function checkCin(value: string, referenceYear: number): CinCheck {
     for (let p = spec.start; p < spec.start + spec.length; p++) if (structural.badPositions.has(p)) return false;
     return true;
   };
-  const issues: Issue[] = [...structural.issues];
+  const issues: Issue[] = refineSuggestions(structural.issues, segments);
   const decodeIfClean = <T>(name: CinSegmentName, run: (raw: string) => Decoding<T>): Decoded<T> => {
     const spec = CIN_SEGMENTS.find((s) => s.name === name);
     if (!spec || !isClean(spec)) return UNREADABLE;
@@ -81,3 +84,37 @@ export function checkCin(value: string, referenceYear: number): CinCheck {
 
   return { segments, decoded, issues };
 }
+
+/** Segments with a closed vocabulary: a digit-for-letter guess is only useful if it makes a known code. */
+const VOCABULARY: Partial<Record<CinSegmentName, (code: string) => boolean>> = {
+  listing: (c) => c === 'L' || c === 'U',
+  state: (c) => ROC_CODES.has(c),
+  companyType: (c) => COMPANY_TYPES.has(c),
+};
+
+/**
+ * "P1C" → suggest "L" (PLC), not "I" (PIC, which doesn't exist). "117110…" → "L", not "I".
+ * If no letter choice gives a known code, no suggestion is made rather than a misleading one.
+ */
+function refineSuggestions(issues: readonly Issue[], segments: CinSegments): Issue[] {
+  const fixes = new Map<number, string | null>();
+  for (const spec of CIN_SEGMENTS) {
+    const known = VOCABULARY[spec.name];
+    if (!known) continue;
+    const bad = issues.filter((i) => i.code === 'CHAR_CLASS' && i.segment === spec.name);
+    if (bad.length === 0) continue;
+    const options = chars(segments[spec.name]).map((c, k) => {
+      const issue = bad.find((i) => i.code === 'CHAR_CLASS' && i.position === spec.start + k);
+      return issue ? (DIGIT_TO_LETTERS.get(c) ?? []) : [c];
+    });
+    const match = combinations(options).find(known) ?? null;
+    for (const i of bad) {
+      if (i.code === 'CHAR_CLASS') fixes.set(i.position, match ? (chars(match)[i.position - spec.start] ?? null) : null);
+    }
+  }
+  return issues.map((i) => (i.code === 'CHAR_CLASS' && fixes.has(i.position) ? { ...i, suggestion: fixes.get(i.position) ?? null } : i));
+}
+
+/** Every string built by picking one option per position, in order (at most 2³ here). */
+const combinations = (options: readonly (readonly string[])[]): string[] =>
+  options.reduce<string[]>((acc, opts) => acc.flatMap((prefix) => opts.map((o) => prefix + o)), ['']);

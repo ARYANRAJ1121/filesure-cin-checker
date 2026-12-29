@@ -18,6 +18,7 @@ export interface InputLine {
 
 export type NormalizationChange =
   | { readonly kind: 'removedInvisible'; readonly count: number }
+  | { readonly kind: 'removedQuotes' }
   | { readonly kind: 'foldedWidth' }
   | { readonly kind: 'trimmed' }
   | { readonly kind: 'uppercased' }
@@ -25,9 +26,17 @@ export type NormalizationChange =
   | { readonly kind: 'removedSeparators'; readonly chars: readonly string[] }
   | { readonly kind: 'insertedLlpinHyphen' };
 
+/** A run of spaces and/or separators that was removed, located by how many letters/digits came before it. */
+export interface Break {
+  readonly after: number;
+  readonly chars: string;
+}
+
 export interface Normalized {
   readonly value: string;
   readonly changes: readonly NormalizationChange[];
+  /** Where the user's spaces and separators were, so a hyphen inside a segment can be flagged. */
+  readonly breaks?: readonly Break[];
 }
 
 // ── Kinds & segments ─────────────────────────────────────────────────
@@ -121,7 +130,14 @@ export type Issue =
       readonly looksLike: string;
       readonly script: string;
     }
-  | { readonly code: 'ILLEGAL_CHARACTER'; readonly position: number; readonly found: string }
+  | {
+      readonly code: 'ILLEGAL_CHARACTER';
+      readonly position: number;
+      readonly found: string;
+      /** Set for digits from Indian scripts, e.g. Devanagari "१" → "1". */
+      readonly suggestion: string | null;
+      readonly script: string | null;
+    }
   | { readonly code: 'LISTING_INVALID'; readonly found: string }
   | { readonly code: 'YEAR_IN_FUTURE'; readonly year: number; readonly referenceYear: number }
   | { readonly code: 'YEAR_TOO_EARLY'; readonly year: number; readonly minYear: number }
@@ -133,6 +149,8 @@ export type Issue =
     }
   | { readonly code: 'OTHER_IDENTIFIER'; readonly kind: OtherIdentifierKind }
   | { readonly code: 'NOT_AN_IDENTIFIER' }
+  | { readonly code: 'EMPTY' }
+  | { readonly code: 'SEPARATOR_MISPLACED'; readonly after: readonly number[] }
   | { readonly code: 'TOO_LONG'; readonly length: number }
   // warnings
   | {

@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "test:matrix": "vitest run src/test/edgeCases --mode matrix"
   },
   "dependencies": {
     "react": "^19.3.1",

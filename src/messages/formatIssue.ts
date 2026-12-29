@@ -7,6 +7,10 @@ export interface Message {
   readonly fix: string | null;
 }
 
+/** Shows control characters, lone surrogates and the like as U+XXXX instead of an invisible glyph. */
+export const printable = (c: string): string =>
+  /^[\p{L}\p{N}\p{P}\p{S}]$/u.test(c) ? c : `U+${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}`;
+
 const classWord = (c: CharClass) => (c === 'digit' ? 'a digit' : 'a letter');
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const list = (xs: readonly string[]) =>
@@ -38,10 +42,16 @@ const FORMATTERS: Formatters = {
     fix: 'This often happens when copying from a PDF. Retype this character.',
   }),
 
-  ILLEGAL_CHARACTER: ({ position, found }) => ({
-    title: `Character ${position} is “${found}”. Only letters and digits are allowed.`,
-    fix: 'Remove or replace this character.',
-  }),
+  ILLEGAL_CHARACTER: ({ position, found, suggestion, script }) =>
+    script
+      ? {
+          title: `Character ${position} is “${found}”, a ${script} digit. Only the digits 0–9 are allowed.`,
+          fix: suggestion ? `Type it as “${suggestion}”.` : 'Retype this character.',
+        }
+      : {
+          title: `Character ${position} is “${printable(found)}”. Only letters and digits are allowed.`,
+          fix: 'Remove or replace this character.',
+        },
 
   LISTING_INVALID: ({ found }) => ({
     title: `Starts with “${found}”. A CIN starts with L (listed) or U (unlisted).`,
@@ -71,6 +81,16 @@ const FORMATTERS: Formatters = {
   NOT_AN_IDENTIFIER: () => ({
     title: 'This doesn’t look like a CIN or an LLPIN.',
     fix: 'A CIN looks like L17110MH1973PLC019786. An LLPIN looks like AAA-1234.',
+  }),
+
+  EMPTY: () => ({
+    title: 'Nothing to check: this line is empty or has only invisible characters.',
+    fix: null,
+  }),
+
+  SEPARATOR_MISPLACED: ({ after }) => ({
+    title: `Has an extra or misplaced separator (after character ${list(after.map(String))}).`,
+    fix: 'We ignored it, but check that the number was copied in full and in the right order.',
   }),
 
   TOO_LONG: ({ length }) => ({

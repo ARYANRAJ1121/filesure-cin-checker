@@ -1,5 +1,5 @@
 import { looksLikeIdentifier } from '../detect/detectKind';
-import { MAX_LINE_LENGTH } from '../data/constants';
+import { MAX_RAW_LINE_LENGTH } from '../data/constants';
 import type { InputLine } from '../types';
 import { normalizeBase } from './normalize';
 
@@ -19,24 +19,40 @@ export interface SplitResult {
 }
 
 const FIELD_SEPARATORS = /[,;\t|]/;
+const EDGE_FIELD_SEPARATORS = /^[\s,;|]+|[\s,;|]+$/g;
 const HEADER_WORDS = /\b(cin|llpin|company|name|identifier|number|id)\b/i;
 
-const isBlank = (line: string): boolean => normalizeBase(line).value.replace(/[-./_]/g, '') === '';
-const looksLikeId = (token: string): boolean => looksLikeIdentifier(normalizeBase(token).value);
+/** Splitting a line into more parts than this isn't attempted (a DoS guard: "a,a,a,…" × 500). */
+const MAX_PARTS = 50;
+/** No identifier is longer than this once cleaned (a CIN with separators is at most ~27). */
+const MAX_TOKEN = 40;
+
+const isBlank = (line: string): boolean =>
+  !/[A-Za-z0-9]/.test(line) && normalizeBase(line).value.replace(/[-./_]/g, '') === '';
+const looksLikeId = (token: string): boolean => {
+  const v = normalizeBase(token).value;
+  return v.length <= MAX_TOKEN && looksLikeIdentifier(v);
+};
 
 function candidatesIn(line: string): { tokens: string[]; extracted: boolean } {
-  if (line.length > MAX_LINE_LENGTH) return { tokens: [line], extracted: false };
+  if (line.length > MAX_RAW_LINE_LENGTH) return { tokens: [line], extracted: false };
+
+  // "L17110MH1973PLC019786," from a CSV column: drop empty cells at either end. Checked before
+  // the whole line, because "L17110…," on its own also looks like a (22-character) CIN.
+  const edgeless = line.replace(EDGE_FIELD_SEPARATORS, '');
+  if (edgeless !== line.trim() && looksLikeId(edgeless)) return { tokens: [edgeless], extracted: true };
   if (looksLikeId(line)) return { tokens: [line], extracted: false };
 
-  const fields = line.split(FIELD_SEPARATORS).map((t) => t.trim()).filter((t) => t !== '');
+  const fields = line.split(FIELD_SEPARATORS, MAX_PARTS + 1).map((t) => t.trim()).filter((t) => t !== '');
+  if (fields.length > MAX_PARTS) return { tokens: [line], extracted: false };
   const idFields = fields.filter(looksLikeId);
   if (idFields.length >= 1 && fields.length > 1) {
     return { tokens: idFields, extracted: idFields.length !== fields.length };
   }
 
   // "L17110MH1973PLC019786 Reliance Industries": look for an identifier among the words.
-  const words = line.trim().split(/\s+/);
-  if (words.length > 1) {
+  const words = line.trim().split(/\s+/, MAX_PARTS + 1);
+  if (words.length > 1 && words.length <= MAX_PARTS) {
     const idWords = words.filter(looksLikeId);
     if (idWords.length >= 1) return { tokens: idWords, extracted: idWords.length !== words.length };
   }

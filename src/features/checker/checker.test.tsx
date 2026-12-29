@@ -22,6 +22,16 @@ async function paste(text: string) {
 }
 
 describe('Checker page', () => {
+  it('shows pasted HTML and script as plain text, never as elements', () => {
+    const { container } = render(<App />);
+    const attack = ['<img src=x onerror="window.__pwned=1">', '<script>window.__pwned=1</script>', 'L17110MH<b>1973</b>PLC019786'];
+    fireEvent.change(textbox(), { target: { value: attack.join('\n') } });
+    const results = screen.getByRole('list', { name: 'Results' });
+    expect(container.querySelectorAll('img, script, b, iframe')).toHaveLength(0);
+    expect(within(results).getByText(attack[0] ?? '', { exact: false })).toBeInTheDocument();
+    expect((window as unknown as { __pwned?: number }).__pwned).toBeUndefined();
+  });
+
   it('teaches the CIN format on first load, with no results yet', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'What a CIN tells you' })).toBeInTheDocument();

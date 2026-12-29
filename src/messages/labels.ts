@@ -56,6 +56,8 @@ export function describeChange(c: NormalizationChange): string {
       return 'converted wide characters to normal ones';
     case 'trimmed':
       return 'removed surrounding spaces';
+    case 'removedQuotes':
+      return 'removed the quotation marks';
     case 'uppercased':
       return 'changed to capital letters';
     case 'removedWhitespace':

@@ -1,7 +1,7 @@
 import { checkCin } from './cin/checkCin';
-import { MAX_LINE_LENGTH } from './data/constants';
+import { CIN_LENGTH, LLPIN_LENGTH, MAX_LINE_LENGTH, MAX_RAW_LINE_LENGTH } from './data/constants';
 import { detectKind } from './detect/detectKind';
-import { normalizeBase, stripSeparators } from './input/normalize';
+import { misplacedBreaks, normalizeBase, stripSeparators } from './input/normalize';
 import { classify } from './issues/severity';
 import { checkLlpin } from './llpin/checkLlpin';
 import type {
@@ -32,23 +32,31 @@ export function checkLine(line: InputLine, options: CheckOptions): CheckResult {
   // Status is always derived from issues, never set by hand.
   const finish = <R extends CheckResult>(r: Omit<R, 'status'>): R => ({ ...r, status: classify(r.issues) }) as R;
 
-  if (line.raw.length > MAX_LINE_LENGTH) {
+  const tooLong = (length: number): UnknownResult => {
     const normalized: Normalized = { value: line.raw.slice(0, MAX_LINE_LENGTH), changes: [] };
-    return finish<UnknownResult>({ ...base, kind: 'UNKNOWN', normalized, issues: [{ code: 'TOO_LONG', length: line.raw.length }] });
-  }
+    return finish<UnknownResult>({ ...base, kind: 'UNKNOWN', normalized, issues: [{ code: 'TOO_LONG', length }] });
+  };
+
+  // DoS guard first: nothing below runs on a huge line. Length is otherwise judged AFTER
+  // clean-up, so a valid CIN with a lot of padding around it is still accepted.
+  if (line.raw.length > MAX_RAW_LINE_LENGTH) return tooLong(line.raw.length);
 
   const n = normalizeBase(line.raw);
+  if (n.value === '') return finish<UnknownResult>({ ...base, kind: 'UNKNOWN', normalized: n, issues: [{ code: 'EMPTY' }] });
+  if (n.value.length > MAX_LINE_LENGTH) return tooLong(n.value.length);
   const kind = detectKind(n.value);
 
   switch (kind) {
     case 'CIN': {
       const normalized = stripSeparators(n);
       const r = checkCin(normalized.value, options.referenceYear);
-      return finish<CinResult>({ ...base, kind, normalized, segments: r.segments, decoded: r.decoded, issues: r.issues });
+      const issues = [...r.issues, ...separatorIssues(n, normalized.value, CIN_BOUNDARIES, CIN_LENGTH)];
+      return finish<CinResult>({ ...base, kind, normalized, segments: r.segments, decoded: r.decoded, issues });
     }
     case 'LLPIN': {
       const stripped = stripSeparators(n);
-      const r = checkLlpin(stripped.value);
+      const checked = checkLlpin(stripped.value);
+      const r = { ...checked, issues: [...checked.issues, ...separatorIssues(n, stripped.value, [3], LLPIN_LENGTH)] };
       // Valid → canonical AAA-1234. Invalid → keep the user's own separators so "AA-1234"
       // isn't shown as "AA1234". Issue positions count letters/digits only.
       const normalized = r.display ? llpinNormalized(n, r.display) : n;
@@ -69,6 +77,16 @@ export function checkLine(line: InputLine, options: CheckOptions): CheckResult {
 }
 
 const otherIdentifier = (kind: OtherIdentifierKind): Issue => ({ code: 'OTHER_IDENTIFIER', kind });
+
+/** Ends of listing, industry, state, year and type: where a CIN is naturally split. */
+const CIN_BOUNDARIES = [1, 6, 8, 12, 15];
+
+/** Only judged at the right length: with a character missing, positions mean nothing. */
+function separatorIssues(n: Normalized, compactValue: string, boundaries: readonly number[], length: number): Issue[] {
+  if (Array.from(compactValue).length !== length) return [];
+  const after = misplacedBreaks(n, boundaries, length);
+  return after.length > 0 ? [{ code: 'SEPARATOR_MISPLACED', after }] : [];
+}
 
 /** Records only the changes that actually happened between "aaa 1234" and "AAA-1234". */
 function llpinNormalized(n: Normalized, display: string): Normalized {

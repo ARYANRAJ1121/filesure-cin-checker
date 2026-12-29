@@ -20,18 +20,43 @@ const EXACT: readonly (readonly [IdentifierKind, RegExp])[] = [
   ['DIN', /^\d{8}$/],
 ];
 
-/** A 21-ish character string with the CIN's letter/digit rhythm, or starting with L/U. */
+// Letter/digit class of each of the 21 CIN positions: L 17110 MH 1973 PLC 019786.
+const CIN_CLASSES = 'ADDDDDAADDDDAAADDDDDD';
+const CIN_SIMILARITY = 15;
+
+/** How many of the 21 characters have the class a CIN needs at that position. */
+const cinSimilarity = (s: string): number =>
+  Array.from(s).reduce((n, c, i) => {
+    const want = CIN_CLASSES[i];
+    return n + ((want === 'A' && /[A-Z]/.test(c)) || (want === 'D' && /\d/.test(c)) ? 1 : 0);
+  }, 0);
+
+/**
+ * A 21-ish character string with the CIN's letter/digit rhythm, or starting with L/U.
+ * At exactly 21 characters, 15+ positions of the right class is enough, so "@17110MH…" or a CIN
+ * with a letter-filled industry code is still diagnosed as a CIN, character by character.
+ */
 const looksLikeCin = (s: string): boolean => {
   if (s.length < 15 || s.length > 27) return false;
   if (/^[LU]\d/.test(s)) return true;
+  // '"L17110…' or 'L17110…»': a stray character stuck to an otherwise CIN-shaped string.
+  const core = s.replace(/^[^A-Z0-9]{1,3}|[^A-Z0-9]{1,3}$/g, '');
+  if (core !== s && Array.from(core).length === 21 && /^[LU]\d/.test(core)) return true;
+  if (Array.from(s).length === 21 && cinSimilarity(s) >= CIN_SIMILARITY) return true;
   // Same rhythm as a CIN even if the first letter is wrong: letters, digits, letters, digits, letters, digits.
   return s.length >= 18 && s.length <= 24 && /^[A-Z0-9]?\d{3,6}[A-Z]{1,3}\d{3,5}[A-Z]{2,4}\d{4,7}$/.test(s);
 };
 
-/** 5–9 characters mixing letters and digits, or something hyphenated like "AA-1234". */
+/**
+ * 5–9 characters mixing letters and digits, or something split by ONE hyphen like an LLPIN
+ * ("AA-1234", "-1234", "AAB-", "123-4567"). These go to the LLPIN checker so the user is told
+ * what's missing, instead of a generic "not an identifier".
+ */
 const looksLikeLlpin = (s: string, withSeparators: string): boolean => {
   const mixed = /[A-Z]/.test(s) && /\d/.test(s);
   if (mixed && s.length >= 5 && /^[A-Z0-9]{1,5}-[A-Z0-9]{1,6}$/.test(withSeparators)) return true;
+  // One half has an LLPIN's exact size (3 before or 4 after the hyphen), so "29-12" stays unknown.
+  if (/^([A-Z0-9]{3}-[A-Z0-9]{0,5}|[A-Z0-9]{0,4}-[A-Z0-9]{4})$/.test(withSeparators)) return true;
   return s.length >= 5 && s.length <= 9 && /^[A-Z]{1,4}\d{2,6}$/.test(s);
 };
 

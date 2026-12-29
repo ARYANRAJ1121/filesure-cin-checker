@@ -489,3 +489,22 @@ CI (GitHub Actions): `typecheck → lint → test (with coverage) → build` on 
 | `LISTED_SECTION_8` was folded into one data-driven rule, `LISTED_TYPE_MISMATCH`, using `canBeListed` from the company-type table. | One rule instead of one per type. Covers PTC, OPC, NPL, FTC, GAT and ULT. |
 
 **Measured:** 185 tests pass (61 research fixtures, 8 property tests, axe accessibility scan). Coverage is 97.7% of statements. 10,000 lines are checked and rendered in about 0.8 s in the dev build. The production bundle is 82 kB gzipped.
+
+## 10. Phase 4: QA audit (edge-case matrix)
+
+The audit wrote **218 matrix rows** (`docs/TEST_MATRIX.md`, generated from `src/test/edgeCases/`). Running them found **8 defects in the validator**. Each was fixed in the code, and no expectation was loosened to make a test pass:
+
+| # | Defect | Fix |
+|---|---|---|
+| 1 | A valid CIN with lots of surrounding spaces was rejected as `TOO_LONG`, because length was judged before clean-up. | Raw-line DoS cap (1,000) first. The 100-character limit now applies after clean-up. |
+| 2 | `"L17110…"` (a quoted CSV cell) was "not an identifier". | One matching pair of quotes is removed and the change is reported (`removedQuotes`). |
+| 3 | `L17110…,` (trailing comma from a CSV column) was invalid at 22 characters. | Empty cells at either end of a line are dropped before the whole-line check. |
+| 4 | Digit-for-letter hints ignored the code lists: `P1C` suggested "I" (PIC), `117110…` suggested "I". | For listing, state and type, a hint is given only if it produces a known code (`P1C`→L, `0D`→O, `T5`→S). Otherwise no hint is given. |
+| 5 | `@17110MH…`, a letter-filled industry code, or a stray quote made a CIN "not an identifier". | Shape detection now accepts 15 or more of 21 positions with the right letter/digit class, or a CIN with a stray character stuck to it. |
+| 6 | Devanagari, Gujarati, Tamil and other native digits made a CIN "not an identifier". NFKC doesn't convert them. | Detected and reported as `ILLEGAL_CHARACTER` with the script name and the ASCII digit to type. Never converted silently. |
+| 7 | `AAB--1234` and `A-A-B-1234` were silently **valid**. | New `SEPARATOR_MISPLACED` warning. Separators are accepted only at segment boundaries, one per boundary. |
+| 8 | **Performance:** 10,000 lines of `a,a,a,…` took **22 s** (each of 500 fields was normalised). | Splitting is capped at 50 parts, tokens over 40 characters are never checked for an identifier, and break-finding is linear and skipped on long lines. Now about 1–2 s. |
+
+Also added: `EMPTY` for a line that is empty or only invisible characters (direct calls; in a batch such lines are counted as blank), and control characters shown as `U+XXXX` in messages.
+
+**Year floor (1850): kept as an error.** It was reviewed because the brief says not to reject historical years without justification. The CIN year is the year of registration under an Indian companies law, and the first such law was the Joint Stock Companies Act, 1850 (ICSI, *History of Companies Act in India*). Real old CINs pass, such as `L99999MH1863PLC000002` (Bombay Burmah, 1863), which is a test row. The evidence for 1850 is secondary (ICSI and law-history sources, not an MCA notice). If a reviewer prefers, changing `YEAR_TOO_EARLY` to a warning is a one-line change in `severity.ts`.

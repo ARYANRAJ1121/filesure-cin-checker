@@ -32,11 +32,18 @@ export const LETTER_TO_DIGIT: ReadonlyMap<string, string> = new Map([
   ['B', '8'],
 ]);
 
-export const DIGIT_TO_LETTER: ReadonlyMap<string, string> = new Map([
-  ['0', 'O'],
-  ['1', 'I'],
-  ['2', 'Z'],
-  ['5', 'S'],
-  ['6', 'G'],
-  ['8', 'B'],
+/**
+ * Digit → possible intended letters, most likely first. "1" is "I" or the lower-case "l" (→ L).
+ * In segments with a fixed vocabulary (listing, state, company type), the checker picks the
+ * candidate that produces a KNOWN code ("P1C" → "PLC"). Otherwise it suggests nothing.
+ */
+export const DIGIT_TO_LETTERS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['0', ['O', 'D']],
+  ['1', ['I', 'L']],
+  ['2', ['Z']],
+  ['4', ['A']],
+  ['5', ['S']],
+  ['6', ['G']],
+  ['7', ['T']],
+  ['8', ['B']],
 ]);

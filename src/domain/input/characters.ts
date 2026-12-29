@@ -36,11 +36,39 @@ const HOMOGLYPHS: ReadonlyMap<string, Homoglyph> = new Map<string, Homoglyph>([
 export const homoglyphOf = (c: string): Homoglyph | undefined => HOMOGLYPHS.get(c);
 
 /**
- * Maps look-alikes to Latin for SHAPE DETECTION ONLY (deciding "this looks like a CIN").
- * The result is never shown or used as the identifier's value.
+ * Decimal digits from Indian (and Arabic) scripts. NFKC does NOT convert these to ASCII, and
+ * converting them ourselves would be a silent change, so they are reported with a suggestion.
+ */
+const NATIVE_DIGIT_BLOCKS: readonly (readonly [number, string])[] = [
+  [0x0660, 'Arabic-Indic'],
+  [0x06f0, 'Eastern Arabic-Indic'],
+  [0x0966, 'Devanagari'],
+  [0x09e6, 'Bengali'],
+  [0x0a66, 'Gurmukhi'],
+  [0x0ae6, 'Gujarati'],
+  [0x0b66, 'Odia'],
+  [0x0be6, 'Tamil'],
+  [0x0c66, 'Telugu'],
+  [0x0ce6, 'Kannada'],
+  [0x0d66, 'Malayalam'],
+];
+
+export function nativeDigitOf(c: string): { readonly digit: string; readonly script: string } | undefined {
+  const cp = c.codePointAt(0);
+  if (cp === undefined || c.length > 2) return undefined;
+  for (const [zero, script] of NATIVE_DIGIT_BLOCKS) {
+    if (cp >= zero && cp <= zero + 9) return { digit: String(cp - zero), script };
+  }
+  return undefined;
+}
+
+/**
+ * Maps look-alikes and native-script digits to ASCII for SHAPE DETECTION ONLY (deciding
+ * "this looks like a CIN"). The result is never shown or used as the identifier's value.
  */
 export const skeleton = (s: string): string =>
-  Array.from(s, (c) => homoglyphOf(c)?.latin ?? c).join('');
+  Array.from(s, (c) => homoglyphOf(c)?.latin ?? nativeDigitOf(c)?.digit ?? c).join('');
+
 
 /** Splits into user-perceived characters (code points), so emoji and surrogates count as one. */
 export const chars = (s: string): string[] => Array.from(s);
